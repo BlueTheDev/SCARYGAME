@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScaryAppleCall</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Creepster&family=Share+Tech+Mono&family=Oswald:wght@300;700&display=swap');
+
+  :root {
+    --blood: #8b0000;
+    --acid: #39ff14;
+    --void: #000000;
+    --ghost: rgba(255,255,255,0.05);
+    --screen-glow: rgba(57,255,20,0.08);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: #000;
+    color: #fff;
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  #cursor {
+    position: fixed;
+    width: 20px; height: 20px;
+    border: 2px solid var(--acid);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: transform 0.05s;
+    mix-blend-mode: screen;
+  }
+  #cursor::after {
+    content:'';
+    position:absolute;
+    top:50%;left:50%;
+    transform:translate(-50%,-50%);
+    width:4px;height:4px;
+    background:var(--acid);
+    border-radius:50%;
+  }
+
+  /* NOISE OVERLAY */
+  #noise {
+    position:fixed;
+    top:0;left:0;right:0;bottom:0;
+    z-index:100;
+    pointer-events:none;
+    opacity:0.04;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    animation: noiseAnim 0.5s steps(2) infinite;
+  }
+  @keyframes noiseAnim {
+    0%{transform:translate(0,0)}25%{transform:translate(-2px,2px)}50%{transform:translate(2px,-2px)}75%{transform:translate(-1px,1px)}100%{transform:translate(1px,-1px)}
+  }
+
+  /* SCANLINES */
+  #scanlines {
+    position:fixed;
+    top:0;left:0;right:0;bottom:0;
+    z-index:101;
+    pointer-events:none;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px);
+  }
+
+  /* VIGNETTE */
+  #vignette {
+    position:fixed;
+    top:0;left:0;right:0;bottom:0;
+    z-index:99;
+    pointer-events:none;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.9) 100%);
+  }
+
+  /* =================== SCREENS =================== */
+  .screen {
+    position:fixed;
+    top:0;left:0;
+    width:100%;height:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    opacity:0;
+    pointer-events:none;
+    transition: opacity 0.6s;
+    z-index:10;
+  }
+  .screen.active {
+    opacity:1;
+    pointer-events:all;
+  }
+
+  /* =================== INTRO SCREEN =================== */
+  #screen-intro {
+    background: radial-gradient(ellipse at center, #0a0a0a 0%, #000 100%);
+  }
+  #screen-intro .logo {
+    font-family: 'Creepster', cursive;
+    font-size: clamp(3rem, 10vw, 8rem);
+    letter-spacing: 0.05em;
+    color: #fff;
+    text-shadow:
+      0 0 20px var(--blood),
+      0 0 60px var(--blood),
+      0 0 120px rgba(139,0,0,0.5);
+    animation: logoFlicker 4s infinite;
+    line-height:1;
+    text-align:center;
+  }
+  @keyframes logoFlicker {
+    0%,95%,100%{opacity:1}
+    96%{opacity:0.4}
+    97%{opacity:1}
+    98%{opacity:0.2}
+    99%{opacity:0.9}
+  }
+  #screen-intro .logo span {
+    color: var(--blood);
+    text-shadow: 0 0 30px #ff0000, 0 0 80px #ff0000;
+  }
+  #screen-intro .tagline {
+    margin-top:1.5rem;
+    font-size:clamp(0.8rem,2vw,1.1rem);
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    animation: fadeInUp 2s ease 0.5s both;
+  }
+  #screen-intro .apple-icon {
+    font-size: clamp(4rem,12vw,10rem);
+    margin-bottom: 1rem;
+    animation: pulse 2s ease-in-out infinite, floatAnim 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 30px var(--blood)) drop-shadow(0 0 60px rgba(139,0,0,0.5));
+    display:block;
+    text-align:center;
+  }
+  @keyframes pulse {
+    0%,100%{transform:scale(1)}
+    50%{transform:scale(1.05)}
+  }
+  @keyframes floatAnim {
+    0%,100%{transform:translateY(0) scale(1)}
+    50%{transform:translateY(-10px) scale(1.05)}
+  }
+
+  #btn-start {
+    margin-top: 3rem;
+    padding: 1rem 3rem;
+    background: transparent;
+    border: 1px solid var(--blood);
+    color: #fff;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    cursor: none;
+    position:relative;
+    overflow:hidden;
+    transition: all 0.3s;
+    animation: fadeInUp 2s ease 1s both;
+  }
+  #btn-start::before {
+    content:'';
+    position:absolute;
+    top:0;left:-100%;
+    width:100%;height:100%;
+    background: linear-gradient(90deg, transparent, rgba(139,0,0,0.3), transparent);
+    transition: left 0.5s;
+  }
+  #btn-start:hover::before { left:100%; }
+  #btn-start:hover {
+    border-color: #ff0000;
+    box-shadow: 0 0 20px var(--blood), inset 0 0 20px rgba(139,0,0,0.2);
+    color: #fff;
+    text-shadow: 0 0 10px #ff0000;
+  }
+
+  @keyframes fadeInUp {
+    from{opacity:0;transform:translateY(20px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+
+  /* Static lines on intro */
+  #screen-intro::before {
+    content:'';
+    position:absolute;
+    top:0;left:0;right:0;bottom:0;
+    background: linear-gradient(180deg,
+      transparent 0%, transparent 10%,
+      rgba(139,0,0,0.03) 10.1%, transparent 10.2%,
+      transparent 40%, rgba(139,0,0,0.05) 40.1%, transparent 40.2%,
+      transparent 70%, rgba(139,0,0,0.03) 70.1%, transparent 70.2%,
+      transparent 100%
+    );
+    animation: staticLines 8s linear infinite;
+    pointer-events:none;
+  }
+  @keyframes staticLines {
+    0%{background-position:0 0}
+    100%{background-position:0 100vh}
+  }
+
+  /* =================== PERMISSION SCREEN =================== */
+  #screen-permission {
+    background: #000;
+  }
+  #screen-permission h2 {
+    font-family:'Oswald',sans-serif;
+    font-weight:300;
+    font-size:clamp(1rem,3vw,1.5rem);
+    letter-spacing:0.2em;
+    text-transform:uppercase;
+    color: rgba(255,255,255,0.7);
+    margin-bottom:2rem;
+    text-align:center;
+  }
+  #screen-permission h2 span {
+    color: var(--acid);
+  }
+  .permission-box {
+    border: 1px solid rgba(57,255,20,0.2);
+    padding: 2.5rem;
+    max-width: 500px;
+    text-align:center;
+    background: rgba(57,255,20,0.02);
+    position:relative;
+  }
+  .permission-box::before, .permission-box::after {
+    content:'';
+    position:absolute;
+    width:20px;height:20px;
+  }
+  .permission-box::before {top:-1px;left:-1px;border-top:2px solid var(--acid);border-left:2px solid var(--acid);}
+  .permission-box::after {bottom:-1px;right:-1px;border-bottom:2px solid var(--acid);border-right:2px solid var(--acid);}
+
+  .cam-icon {
+    font-size:4rem;
+    margin-bottom:1rem;
+    display:block;
+    filter: drop-shadow(0 0 10px rgba(57,255,20,0.5));
+  }
+  .permission-box p {
+    color:rgba(255,255,255,0.5);
+    font-size:0.8rem;
+    line-height:1.8;
+    margin-bottom:2rem;
+    letter-spacing:0.05em;
+  }
+  .permission-box p strong {
+    color: rgba(255,255,255,0.9);
+  }
+
+  #btn-allow {
+    padding: 0.8rem 2.5rem;
+    background: rgba(57,255,20,0.1);
+    border: 1px solid var(--acid);
+    color: var(--acid);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: none;
+    transition: all 0.3s;
+    width:100%;
+  }
+  #btn-allow:hover {
+    background: rgba(57,255,20,0.2);
+    box-shadow: 0 0 20px rgba(57,255,20,0.3);
+  }
+
+  /* =================== NAME SCREEN =================== */
+  #screen-name {
+    background: #000;
+  }
+  .name-container {
+    text-align:center;
+    width:100%;
+    max-width:500px;
+    padding: 0 2rem;
+  }
+  .name-container h2 {
+    font-family:'Creepster',cursive;
+    font-size:clamp(1.5rem,5vw,3rem);
+    color:#fff;
+    margin-bottom:0.5rem;
+    text-shadow: 0 0 20px rgba(139,0,0,0.8);
+  }
+  .name-container p {
+    color:rgba(255,255,255,0.35);
+    font-size:0.75rem;
+    letter-spacing:0.2em;
+    margin-bottom:2.5rem;
+    text-transform:uppercase;
+  }
+  #name-input {
+    width:100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(1.5rem,5vw,2.5rem);
+    text-align: center;
+    padding: 0.5rem;
+    outline: none;
+    letter-spacing:0.15em;
+    transition: border-color 0.3s;
+    caret-color: var(--blood);
+  }
+  #name-input::placeholder { color: rgba(255,255,255,0.15); }
+  #name-input:focus { border-bottom-color: var(--blood); }
+
+  #btn-name-confirm {
+    margin-top: 2.5rem;
+    padding: 0.8rem 3rem;
+    background: transparent;
+    border: 1px solid rgba(139,0,0,0.6);
+    color: rgba(255,255,255,0.7);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    cursor: none;
+    transition: all 0.4s;
+    display: block;
+    width:100%;
+  }
+  #btn-name-confirm:hover:not(:disabled) {
+    border-color: var(--blood);
+    color: #fff;
+    box-shadow: 0 0 15px rgba(139,0,0,0.4);
+    background: rgba(139,0,0,0.1);
+  }
+  #btn-name-confirm:disabled { opacity:0.2; cursor:not-allowed; }
+
+  /* =================== CONNECTING SCREEN =================== */
+  #screen-connecting {
+    background: #000;
+  }
+  .connect-box {
+    text-align:center;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:1.5rem;
+  }
+  .phone-anim {
+    font-size: 4rem;
+    animation: phoneShake 0.5s ease-in-out infinite;
+    filter: drop-shadow(0 0 15px rgba(57,255,20,0.6));
+  }
+  @keyframes phoneShake {
+    0%,100%{transform:rotate(-5deg)}
+    50%{transform:rotate(5deg)}
+  }
+  .connect-status {
+    font-size:0.8rem;
+    letter-spacing:0.3em;
+    text-transform:uppercase;
+    color: var(--acid);
+  }
+  .connect-dots span {
+    display:inline-block;
+    animation: dotBlink 1.5s ease-in-out infinite;
+    color: var(--acid);
+  }
+  .connect-dots span:nth-child(2){animation-delay:0.3s}
+  .connect-dots span:nth-child(3){animation-delay:0.6s}
+  @keyframes dotBlink {
+    0%,80%,100%{opacity:0.2}
+    40%{opacity:1}
+  }
+  .connect-bar {
+    width:300px;
+    height:2px;
+    background: rgba(57,255,20,0.1);
+    overflow:hidden;
+    position:relative;
+  }
+  .connect-bar-fill {
+    height:100%;
+    width:0%;
+    background: var(--acid);
+    box-shadow: 0 0 10px var(--acid);
+    transition: width 0.1s linear;
+  }
+  .connect-lines {
+    font-size:0.6rem;
+    color: rgba(57,255,20,0.4);
+    letter-spacing:0.1em;
+    text-align:left;
+    width:300px;
+    height:60px;
+    overflow:hidden;
+  }
+
+  /* =================== CALL / HORROR SCREEN =================== */
+  #screen-call {
+    background: #000;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* User webcam - small PIP */
+  #user-video-container {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    width: 180px;
+    height: 135px;
+    z-index: 20;
+    border: 1px solid rgba(57,255,20,0.3);
+    overflow:hidden;
+    box-shadow: 0 0 20px rgba(57,255,20,0.15);
+  }
+  #user-video {
+    width:100%;height:100%;
+    object-fit:cover;
+    transform:scaleX(-1);
+    filter: grayscale(20%) contrast(1.1);
+  }
+  .pip-label {
+    position:absolute;
+    bottom:5px;left:8px;
+    font-size:0.6rem;
+    letter-spacing:0.15em;
+    color:rgba(255,255,255,0.4);
+    text-transform:uppercase;
+  }
+  .pip-rec {
+    position:absolute;
+    top:8px;right:8px;
+    width:8px;height:8px;
+    background:#ff0000;
+    border-radius:50%;
+    animation: recBlink 1s ease-in-out infinite;
+    box-shadow: 0 0 6px #ff0000;
+  }
+  @keyframes recBlink {
+    0%,100%{opacity:1}50%{opacity:0.2}
+  }
+
+  /* Caller video canvas - full screen */
+  #caller-canvas {
+    position:absolute;
+    top:0;left:0;
+    width:100%;height:100%;
+    z-index:5;
+  }
+
+  /* Call HUD */
+  #call-hud {
+    position:absolute;
+    top:20px;left:20px;
+    z-index:25;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .caller-name-tag {
+    font-family:'Creepster',cursive;
+    font-size:1.8rem;
+    color:#fff;
+    text-shadow: 0 0 20px var(--blood), 0 0 40px rgba(139,0,0,0.5);
+    letter-spacing:0.05em;
+  }
+  .call-timer {
+    font-size:0.7rem;
+    color: rgba(57,255,20,0.7);
+    letter-spacing:0.2em;
+  }
+
+  /* Glitch effect on call */
+  #screen-call.glitch::after {
+    content:'';
+    position:absolute;
+    top:0;left:0;right:0;bottom:0;
+    z-index:30;
+    background: rgba(139,0,0,0.15);
+    animation: glitchFlash 0.1s ease;
+    pointer-events:none;
+  }
+  @keyframes glitchFlash {
+    0%{opacity:1}100%{opacity:0}
+  }
+
+  /* Call controls */
+  #call-controls {
+    position:absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index:25;
+    display:flex;
+    gap:20px;
+    align-items:center;
+  }
+  .ctrl-btn {
+    width:50px;height:50px;
+    border-radius:50%;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(0,0,0,0.6);
+    color:rgba(255,255,255,0.7);
+    font-size:1.2rem;
+    cursor:none;
+    transition: all 0.3s;
+    display:flex;align-items:center;justify-content:center;
+    backdrop-filter: blur(4px);
+  }
+  .ctrl-btn:hover { border-color: rgba(255,255,255,0.5); transform:scale(1.1); }
+  .ctrl-btn.end {
+    width:60px;height:60px;
+    background: rgba(139,0,0,0.8);
+    border-color: var(--blood);
+    font-size:1.4rem;
+    box-shadow: 0 0 15px rgba(139,0,0,0.5);
+  }
+  .ctrl-btn.end:hover {
+    background: var(--blood);
+    box-shadow: 0 0 30px rgba(139,0,0,0.8);
+  }
+
+  /* Message overlay during call */
+  #call-message {
+    position:absolute;
+    top:50%;left:50%;
+    transform:translate(-50%,-50%);
+    z-index:35;
+    font-family:'Creepster',cursive;
+    font-size:clamp(2rem,8vw,6rem);
+    color:#fff;
+    text-shadow: 0 0 30px var(--blood), 0 0 80px rgba(139,0,0,0.8);
+    text-align:center;
+    opacity:0;
+    transition:opacity 0.5s;
+    pointer-events:none;
+    letter-spacing:0.05em;
+    line-height:1.1;
+  }
+  #call-message.show { opacity:1; }
+
+  /* =================== END SCREEN =================== */
+  #screen-end {
+    background: #000;
+  }
+  .end-content {
+    text-align:center;
+    padding: 2rem;
+    max-width:600px;
+  }
+  .end-content h1 {
+    font-family:'Creepster',cursive;
+    font-size:clamp(2rem,8vw,5rem);
+    color:#fff;
+    text-shadow: 0 0 30px var(--blood), 0 0 80px rgba(139,0,0,0.5);
+    margin-bottom:1rem;
+    animation: endTitle 1s ease;
+  }
+  @keyframes endTitle {
+    from{transform:scale(1.5);opacity:0}
+    to{transform:scale(1);opacity:1}
+  }
+  .end-content p {
+    color:rgba(255,255,255,0.4);
+    font-size:0.8rem;
+    letter-spacing:0.2em;
+    line-height:2;
+    margin-bottom:2rem;
+    text-transform:uppercase;
+  }
+  .end-content p span {
+    color: var(--blood);
+    text-shadow: 0 0 10px var(--blood);
+  }
+  #btn-replay {
+    padding: 0.8rem 2.5rem;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.5);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    cursor: none;
+    transition: all 0.3s;
+  }
+  #btn-replay:hover {
+    border-color: rgba(255,255,255,0.5);
+    color: #fff;
+  }
+
+  /* =================== HORROR EFFECTS =================== */
+  #bloodsplat {
+    position:fixed;
+    top:0;left:0;right:0;bottom:0;
+    z-index:200;
+    pointer-events:none;
+    opacity:0;
+    background: radial-gradient(ellipse at 30% 20%, rgba(139,0,0,0.6) 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 80%, rgba(139,0,0,0.4) 0%, transparent 50%);
+    transition: opacity 0.3s;
+  }
+  #bloodsplat.show { opacity:1; }
+
+  #flashbang {
+    position:fixed;
+    top:0;left:0;right:0;bottom:0;
+    z-index:300;
+    pointer-events:none;
+    opacity:0;
+    background: #fff;
+  }
+  #flashbang.show {
+    animation: flashOut 0.3s ease forwards;
+  }
+  @keyframes flashOut {
+    0%{opacity:0.8}
+    100%{opacity:0}
+  }
+
+  /* Glitch text effect */
+  .glitch-text {
+    position:relative;
+  }
+  .glitch-text::before, .glitch-text::after {
+    content: attr(data-text);
+    position:absolute;
+    top:0;left:0;
+    width:100%;height:100%;
+  }
+  .glitch-text::before {
+    animation: glitch1 3s infinite;
+    color: #ff0000;
+    clip-path: polygon(0 20%, 100% 20%, 100% 40%, 0 40%);
+    transform: translate(-2px, 0);
+  }
+  .glitch-text::after {
+    animation: glitch2 3s infinite;
+    color: #00ffff;
+    clip-path: polygon(0 60%, 100% 60%, 100% 80%, 0 80%);
+    transform: translate(2px, 0);
+  }
+  @keyframes glitch1 {
+    0%,90%,100%{transform:translate(-2px,0)}
+    92%{transform:translate(2px,-2px)}
+    94%{transform:translate(-4px,0)}
+    96%{transform:translate(0,2px)}
+  }
+  @keyframes glitch2 {
+    0%,90%,100%{transform:translate(2px,0)}
+    92%{transform:translate(-2px,2px)}
+    94%{transform:translate(4px,0)}
+    96%{transform:translate(0,-2px)}
+  }
+
+  /* =================== AUDIO VISUALIZER =================== */
+  #audio-viz {
+    position:absolute;
+    bottom:0;left:0;right:0;
+    height:60px;
+    z-index:15;
+    opacity:0.3;
+  }
+
+  /* =================== DISTORTION BORDER =================== */
+  #distortion-frame {
+    position:fixed;
+    top:0;left:0;right:0;bottom:0;
+    z-index:102;
+    pointer-events:none;
+    border: 3px solid transparent;
+    transition: border-color 0.3s;
+  }
+  #distortion-frame.active {
+    border-color: rgba(139,0,0,0.5);
+    box-shadow: inset 0 0 60px rgba(139,0,0,0.3);
+    animation: borderPulse 0.5s ease-in-out infinite;
+  }
+  @keyframes borderPulse {
+    0%,100%{box-shadow: inset 0 0 60px rgba(139,0,0,0.3)}
+    50%{box-shadow: inset 0 0 100px rgba(139,0,0,0.6)}
+  }
+
+  /* =================== CALLER CHARACTERS =================== */
+  .caller-info {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:1rem;
+  }
+  .caller-avatar {
+    width:40px;height:40px;
+    border-radius:50%;
+    border:1px solid rgba(57,255,20,0.4);
+    overflow:hidden;
+    font-size:1.5rem;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(0,0,0,0.8);
+  }
+  .caller-label {
+    font-size:0.65rem;
+    color:rgba(57,255,20,0.6);
+    letter-spacing:0.2em;
+    text-transform:uppercase;
+    display:block;
+    margin-bottom:2px;
+  }
+
+  /* LOADING TEXT FADE */
+  @keyframes textFadeIn {
+    from{opacity:0;transform:translateY(5px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+
+  /* WARNING BOX */
+  .warning-box {
+    position:absolute;
+    bottom: 80px;
+    left:50%;
+    transform:translateX(-50%);
+    background: rgba(139,0,0,0.15);
+    border: 1px solid rgba(139,0,0,0.4);
+    padding:0.8rem 1.5rem;
+    font-size:0.65rem;
+    letter-spacing:0.15em;
+    color: rgba(255,255,255,0.5);
+    text-align:center;
+    white-space:nowrap;
+    animation: fadeInUp 1.5s ease 2s both;
+  }
+  .warning-box::before {
+    content:'⚠ ';
+    color:var(--blood);
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="noise"></div>
+<div id="scanlines"></div>
+<div id="vignette"></div>
+<div id="bloodsplat"></div>
+<div id="flashbang"></div>
+<div id="distortion-frame"></div>
+
+<!-- =================== SCREEN: INTRO =================== -->
+<div id="screen-intro" class="screen active">
+  <span class="apple-icon">🍎</span>
+  <div class="logo glitch-text" data-text="ScaryAppleCall">
+    Scary<span>Apple</span>Call
+  </div>
+  <p class="tagline">Jemand wartet auf dich</p>
+  <button id="btn-start">Eintreten</button>
+  <div class="warning-box">Für beste Erfahrung: Ton an · Dunkler Raum · Allein sein</div>
+</div>
+
+<!-- =================== SCREEN: PERMISSION =================== -->
+<div id="screen-permission" class="screen">
+  <h2>Bevor wir beginnen, <span>brauchen wir Zugang</span></h2>
+  <div class="permission-box">
+    <span class="cam-icon">📷</span>
+    <p>
+      <strong>ScaryAppleCall</strong> möchte auf deine Kamera zugreifen.<br><br>
+      Du wirst in das Erlebnis eingebettet.<br>
+      Dein Gesicht wird Teil der Geschichte.<br><br>
+      <strong>Niemand außer dir sieht dieses Erlebnis.</strong>
+    </p>
+    <button id="btn-allow">🔓 Kamera & Mikrofon erlauben</button>
+  </div>
+</div>
+
+<!-- =================== SCREEN: NAME =================== -->
+<div id="screen-name" class="screen">
+  <div class="name-container">
+    <h2>Wie heißt du?</h2>
+    <p>Es weiß schon wer du bist — sag es uns trotzdem</p>
+    <input type="text" id="name-input" placeholder="DEIN NAME" maxlength="20" autocomplete="off" spellcheck="false" />
+    <button id="btn-name-confirm" disabled>Weiter →</button>
+  </div>
+</div>
+
+<!-- =================== SCREEN: CONNECTING =================== -->
+<div id="screen-connecting" class="screen">
+  <div class="connect-box">
+    <span class="phone-anim">☎</span>
+    <div class="connect-status">
+      Verbinde<span class="connect-dots"><span>.</span><span>.</span><span>.</span></span>
+    </div>
+    <div class="connect-bar"><div class="connect-bar-fill" id="connect-progress"></div></div>
+    <div class="connect-lines" id="connect-lines"></div>
+  </div>
+</div>
+
+<!-- =================== SCREEN: CALL =================== -->
+<div id="screen-call" class="screen">
+  <canvas id="caller-canvas"></canvas>
+
+  <div id="call-hud">
+    <div class="caller-info">
+      <div class="caller-avatar" id="caller-avatar">👤</div>
+      <div>
+        <span class="caller-label">Anruf von</span>
+        <div class="caller-name-tag" id="caller-name-display">Unbekannt</div>
+      </div>
+    </div>
+    <div class="call-timer" id="call-timer">00:00</div>
+  </div>
+
+  <div id="call-message"></div>
+
+  <div id="user-video-container">
+    <video id="user-video" autoplay muted playsinline></video>
+    <div class="pip-label" id="pip-name">DU</div>
+    <div class="pip-rec"></div>
+  </div>
+
+  <canvas id="audio-viz"></canvas>
+
+  <div id="call-controls">
+    <button class="ctrl-btn" id="btn-mute" title="Mute">🎤</button>
+    <button class="ctrl-btn end" id="btn-hangup" title="Auflegen">📵</button>
+    <button class="ctrl-btn" id="btn-cam-toggle" title="Kamera">📷</button>
+  </div>
+</div>
+
+<!-- =================== SCREEN: END =================== -->
+<div id="screen-end" class="screen">
+  <div class="end-content">
+    <h1>🍎 Aufgelegt.</h1>
+    <p>
+      <span id="end-name-display">Du</span> warst nicht allein.<br>
+      Sie wissen jetzt wo du bist.<br>
+      <span>Schau hinter dich.</span>
+    </p>
+    <button id="btn-replay">Nochmal wagen</button>
+  </div>
+</div>
+
+<audio id="sfx-ring" loop></audio>
+<audio id="sfx-amb"></audio>
+<audio id="sfx-scare"></audio>
+
+<script>
+// =================== STATE ===================
+const state = {
+  userName: '',
+  stream: null,
+  callerIndex: 0,
+  callTimer: null,
+  callSeconds: 0,
+  horrorPhase: 0,
+  glitchInterval: null,
+  renderFrame: null,
+  audioCtx: null,
+  analyser: null,
+  stopped: false,
+};
+
+// =================== CALLERS ===================
+const CALLERS = [
+  {
+    name: "MARTA_1987",
+    avatar: "👤",
+    color: "#8b0000",
+    glow: "rgba(139,0,0,0.6)",
+    messages: [
+      msg => `Ich weiß wer du bist, ${state.userName}.`,
+      "Du solltest die Tür abschließen.",
+      "Ich bin nah.",
+      msg => `Vergiss mich nicht, ${state.userName}.`,
+      "Du hast keine Wahl mehr.",
+    ],
+    bg: { r:8, g:0, b:0 },
+    filter: 'horror',
+  },
+  {
+    name: "SYSTEM_NULL",
+    avatar: "🤖",
+    color: "#39ff14",
+    glow: "rgba(57,255,20,0.6)",
+    messages: [
+      "VERBINDUNG HERGESTELLT",
+      msg => `IDENTITÄT ERKANNT: ${state.userName.toUpperCase()}`,
+      "POSITION WIRD TRIANGULIERT...",
+      "ANOMALIE GEFUNDEN.",
+      "DU WIRST BEOBACHTET.",
+    ],
+    bg: { r:0, g:8, b:0 },
+    filter: 'digital',
+  },
+  {
+    name: "DAS KIND",
+    avatar: "🧒",
+    color: "#ccccff",
+    glow: "rgba(200,200,255,0.6)",
+    messages: [
+      "Spielst du mit mir?",
+      msg => `${state.userName}... ich sehe dich.`,
+      "Komm zu mir.",
+      "Wir sind Freunde jetzt.",
+      "Du kannst nicht mehr gehen.",
+    ],
+    bg: { r:2, g:0, b:8 },
+    filter: 'pale',
+  }
+];
+
+// =================== CURSOR ===================
+const cursor = document.getElementById('cursor');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top = e.clientY + 'px';
+});
+
+// =================== SCREEN TRANSITIONS ===================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('screen-' + id);
+  if(el) {
+    setTimeout(() => el.classList.add('active'), 50);
+  }
+}
+
+// =================== AUDIO UTILS ===================
+function createAudioCtx() {
+  if (!state.audioCtx) {
+    state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  return state.audioCtx;
+}
+
+function playTone(freq, duration, type='sine', gain=0.3) {
+  try {
+    const ctx = createAudioCtx();
+    const osc = ctx.createOscillator();
+    const gainNode = ctx.createGain();
+    osc.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    osc.frequency.value = freq;
+    osc.type = type;
+    gainNode.gain.setValueAtTime(gain, ctx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + duration);
+  } catch(e){}
+}
+
+function playHorrorAmb() {
+  try {
+    const ctx = createAudioCtx();
+    // Low drone
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const gainNode = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+
+    osc1.type = 'sawtooth';
+    osc1.frequency.value = 55;
+    osc2.type = 'sine';
+    osc2.frequency.value = 57.5;
+
+    filter.type = 'lowpass';
+    filter.frequency.value = 400;
+
+    osc1.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gainNode);
+    gainNode.connect(ctx.destination);
+
+    gainNode.gain.setValueAtTime(0, ctx.currentTime);
+    gainNode.gain.linearRampToValueAtTime(0.08, ctx.currentTime + 2);
+    gainNode.gain.linearRampToValueAtTime(0.05, ctx.currentTime + 10);
+
+    osc1.start(); osc2.start();
+
+    state._horrorOsc1 = osc1;
+    state._horrorOsc2 = osc2;
+    state._horrorGain = gainNode;
+  } catch(e){}
+}
+
+function stopHorrorAmb() {
+  try {
+    if (state._horrorGain) {
+      state._horrorGain.gain.linearRampToValueAtTime(0, state.audioCtx.currentTime + 1);
+      setTimeout(() => {
+        try { state._horrorOsc1.stop(); state._horrorOsc2.stop(); } catch(e){}
+      }, 1100);
+    }
+  } catch(e){}
+}
+
+function playScream() {
+  try {
+    const ctx = createAudioCtx();
+    const osc = ctx.createOscillator();
+    const gainNode = ctx.createGain();
+    const dist = ctx.createWaveShaper();
+
+    function makeDistortionCurve(amount) {
+      const k = typeof amount === 'number' ? amount : 50;
+      const n_samples = 256;
+      const curve = new Float32Array(n_samples);
+      for (let i = 0; i < n_samples; ++i) {
+        const x = i * 2 / n_samples - 1;
+        curve[i] = (Math.PI + k) * x / (Math.PI + k * Math.abs(x));
+      }
+      return curve;
+    }
+    dist.curve = makeDistortionCurve(400);
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(80, ctx.currentTime);
+    osc.frequency.linearRampToValueAtTime(400, ctx.currentTime + 0.1);
+    osc.frequency.linearRampToValueAtTime(60, ctx.currentTime + 0.5);
+
+    gainNode.gain.setValueAtTime(0.5, ctx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.5);
+
+    osc.connect(dist);
+    dist.connect(gainNode);
+    gainNode.connect(ctx.destination);
+
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 1.5);
+  } catch(e){}
+}
+
+function playPhoneRing() {
+  try {
+    const ctx = createAudioCtx();
+    let startTime = ctx.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 440;
+      g.gain.setValueAtTime(0, startTime + i * 1.2);
+      g.gain.linearRampToValueAtTime(0.2, startTime + i * 1.2 + 0.05);
+      g.gain.setValueAtTime(0.2, startTime + i * 1.2 + 0.4);
+      g.gain.linearRampToValueAtTime(0, startTime + i * 1.2 + 0.45);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(startTime + i * 1.2);
+      osc.stop(startTime + i * 1.2 + 0.5);
+    }
+  } catch(e){}
+}
+
+// =================== CANVAS CALLER RENDERER ===================
+function startCallerRenderer() {
+  const canvas = document.getElementById('caller-canvas');
+  const ctx2d = canvas.getContext('2d');
+  const caller = CALLERS[state.callerIndex];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  let t = 0;
+  let scareActive = false;
+  let scareTimer = 0;
+  let lastScare = 0;
+
+  function drawCaller(timestamp) {
+    if (state.stopped) return;
+    t = timestamp * 0.001;
+
+    const w = canvas.width, h = canvas.height;
+    ctx2d.clearRect(0, 0, w, h);
+
+    // Dark background
+    const bg = caller.bg;
+    ctx2d.fillStyle = `rgb(${bg.r},${bg.g},${bg.b})`;
+    ctx2d.fillRect(0, 0, w, h);
+
+    // Atmospheric gradient
+    const grad = ctx2d.createRadialGradient(w/2, h/2, 0, w/2, h/2, Math.max(w,h)/1.5);
+    grad.addColorStop(0, `rgba(${bg.r*4},${bg.g*4},${bg.b*4},0.3)`);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx2d.fillStyle = grad;
+    ctx2d.fillRect(0, 0, w, h);
+
+    if (caller.filter === 'horror') {
+      drawHorrorFigure(ctx2d, w, h, t);
+    } else if (caller.filter === 'digital') {
+      drawDigitalFigure(ctx2d, w, h, t);
+    } else {
+      drawPaleFigure(ctx2d, w, h, t);
+    }
+
+    // Glitch strips
+    if (Math.random() < 0.03) {
+      const y = Math.random() * h;
+      const ht = Math.random() * 20 + 5;
+      const shift = (Math.random() - 0.5) * 40;
+      ctx2d.save();
+      ctx2d.globalAlpha = 0.7;
+      const strip = ctx2d.getImageData(0, y, w, ht);
+      ctx2d.putImageData(strip, shift, y);
+      ctx2d.restore();
+    }
+
+    // RGB split on horror phase
+    if (state.horrorPhase >= 2 && Math.random() < 0.05) {
+      ctx2d.globalCompositeOperation = 'screen';
+      ctx2d.globalAlpha = 0.15;
+      ctx2d.fillStyle = '#ff0000';
+      ctx2d.fillRect(Math.random() * w - w/2, 0, w, h);
+      ctx2d.fillStyle = '#0000ff';
+      ctx2d.fillRect(-Math.random() * w/2, 0, w, h);
+      ctx2d.globalCompositeOperation = 'source-over';
+      ctx2d.globalAlpha = 1;
+    }
+
+    state.renderFrame = requestAnimationFrame(drawCaller);
+  }
+
+  state.renderFrame = requestAnimationFrame(drawCaller);
+}
+
+function drawHorrorFigure(ctx, w, h, t) {
+  ctx.save();
+  // Breathing figure - dark silhouette with glowing eyes
+  const cx = w/2, cy = h * 0.4;
+  const breathe = Math.sin(t * 1.5) * 8;
+
+  // Body silhouette
+  ctx.globalAlpha = 0.85;
+  const bodyGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, h * 0.45);
+  bodyGrad.addColorStop(0, 'rgba(25,0,0,0.9)');
+  bodyGrad.addColorStop(0.5, 'rgba(15,0,0,0.7)');
+  bodyGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = bodyGrad;
+
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + breathe, w * 0.22, h * 0.42, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head
+  ctx.beginPath();
+  ctx.ellipse(cx, cy - h*0.18 + breathe, w * 0.1, h * 0.13, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(20,0,0,0.95)';
+  ctx.fill();
+
+  // Glowing eyes
+  const eyeY = cy - h*0.18 + breathe;
+  const eyeFlicker = 0.6 + Math.sin(t * 8) * 0.2 + (Math.random() < 0.02 ? -0.4 : 0);
+  const eyeSize = 6 + Math.sin(t*2)*2;
+
+  [-1, 1].forEach(side => {
+    const ex = cx + side * w * 0.04;
+    // Glow halo
+    const eyeGrad = ctx.createRadialGradient(ex, eyeY, 0, ex, eyeY, eyeSize * 4);
+    eyeGrad.addColorStop(0, `rgba(255,0,0,${eyeFlicker * 0.9})`);
+    eyeGrad.addColorStop(0.4, `rgba(180,0,0,${eyeFlicker * 0.4})`);
+    eyeGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = eyeGrad;
+    ctx.beginPath();
+    ctx.ellipse(ex, eyeY, eyeSize * 4, eyeSize * 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Core
+    ctx.fillStyle = `rgba(255,50,50,${eyeFlicker})`;
+    ctx.beginPath();
+    ctx.ellipse(ex, eyeY, eyeSize, eyeSize * 0.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Smile / crack
+  ctx.beginPath();
+  ctx.moveTo(cx - w*0.05, eyeY + h*0.07);
+  ctx.quadraticCurveTo(cx, eyeY + h*0.09 + Math.sin(t)*3, cx + w*0.05, eyeY + h*0.07);
+  ctx.strokeStyle = `rgba(180,0,0,${0.3 + Math.sin(t*3)*0.2})`;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Hands reaching
+  const handY = cy + h*0.15 + breathe;
+  const handReach = Math.sin(t * 0.8) * w * 0.05;
+  ctx.globalAlpha = 0.4 + Math.sin(t)*0.1;
+  ctx.strokeStyle = 'rgba(30,0,0,0.9)';
+  ctx.lineWidth = 3;
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(cx + i * w * 0.06, handY);
+    ctx.lineTo(cx + i * w * 0.06 + (i < 0 ? -handReach : handReach), handY + h*0.1);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawDigitalFigure(ctx, w, h, t) {
+  ctx.save();
+  const cx = w/2, cy = h*0.4;
+
+  // Scan lines effect
+  ctx.globalAlpha = 0.15;
+  for (let y = 0; y < h; y += 4) {
+    if (Math.sin(y * 0.1 + t * 2) > 0.3) {
+      ctx.fillStyle = `rgba(57,255,20,${Math.random()*0.3})`;
+      ctx.fillRect(0, y, w, 2);
+    }
+  }
+
+  // Matrix rain background
+  ctx.globalAlpha = 0.2;
+  ctx.fillStyle = '#39ff14';
+  ctx.font = '14px Share Tech Mono';
+  const chars = '01アイウエオカキクケコ';
+  for (let col = 0; col < Math.floor(w/20); col++) {
+    const x = col * 20;
+    const speed = (col % 3 + 1);
+    for (let row = 0; row < 5; row++) {
+      const y = ((t * speed * 60 + col * 137 + row * 40) % h);
+      const char = chars[Math.floor(Math.random()*chars.length)];
+      ctx.globalAlpha = 0.1 + (row === 0 ? 0.5 : 0);
+      ctx.fillText(char, x, y);
+    }
+  }
+
+  // Head - wireframe skull
+  ctx.globalAlpha = 0.7 + Math.sin(t*2)*0.1;
+  ctx.strokeStyle = '#39ff14';
+  ctx.shadowColor = '#39ff14';
+  ctx.shadowBlur = 15;
+  ctx.lineWidth = 1;
+
+  // Skull outline
+  ctx.beginPath();
+  ctx.ellipse(cx, cy - h*0.05, w*0.08, h*0.1, 0, 0, Math.PI*2);
+  ctx.stroke();
+
+  // Eye sockets
+  ctx.shadowBlur = 8;
+  [-1,1].forEach(s => {
+    ctx.beginPath();
+    ctx.ellipse(cx + s*w*0.03, cy - h*0.07, w*0.02, h*0.03, 0, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(57,255,20,0.8)';
+    ctx.fill();
+  });
+
+  // Teeth
+  for (let i = -3; i <= 3; i++) {
+    ctx.beginPath();
+    ctx.rect(cx + i*8 - 3, cy + h*0.01, 5, 8);
+    ctx.strokeStyle = 'rgba(57,255,20,0.6)';
+    ctx.stroke();
+  }
+
+  // Body grid
+  ctx.globalAlpha = 0.25;
+  ctx.lineWidth = 0.5;
+  for (let y = cy+h*0.08; y < cy+h*0.4; y+=20) {
+    ctx.beginPath();
+    ctx.moveTo(cx - w*0.15, y);
+    ctx.lineTo(cx + w*0.15, y);
+    ctx.stroke();
+  }
+  for (let x = cx-w*0.15; x < cx+w*0.15; x+=20) {
+    ctx.beginPath();
+    ctx.moveTo(x, cy+h*0.08);
+    ctx.lineTo(x, cy+h*0.4);
+    ctx.stroke();
+  }
+
+  // Error text
+  ctx.globalAlpha = Math.sin(t*3)*0.5+0.5;
+  ctx.font = 'bold 11px Share Tech Mono';
+  ctx.fillStyle = '#39ff14';
+  ctx.textAlign = 'center';
+  const errMsgs = ['FACE_DETECTED', 'TRACKING_ACTIVE', 'IDENTITY_LOCKED'];
+  ctx.fillText(errMsgs[Math.floor(t*0.5) % errMsgs.length], cx, cy + h*0.48);
+  ctx.textAlign = 'left';
+  ctx.shadowBlur = 0;
+
+  ctx.restore();
+}
+
+function drawPaleFigure(ctx, w, h, t) {
+  ctx.save();
+  const cx = w/2, cy = h*0.4;
+  const sway = Math.sin(t*0.7) * w * 0.03;
+  const breathe = Math.sin(t*1.2) * 5;
+
+  // Eerie bluish glow backdrop
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, h*0.5);
+  glow.addColorStop(0, 'rgba(150,120,200,0.12)');
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, h);
+
+  // Dress / body
+  ctx.globalAlpha = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(cx - w*0.06, cy - h*0.05 + breathe);
+  ctx.quadraticCurveTo(cx - w*0.15 + sway, cy + h*0.25, cx - w*0.2 + sway, cy + h*0.45);
+  ctx.lineTo(cx + w*0.2 + sway, cy + h*0.45);
+  ctx.quadraticCurveTo(cx + w*0.15 + sway, cy + h*0.25, cx + w*0.06, cy - h*0.05 + breathe);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(180,160,200,0.3)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(200,180,220,0.2)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Head
+  ctx.globalAlpha = 0.7;
+  ctx.beginPath();
+  ctx.ellipse(cx + sway*0.3, cy - h*0.17 + breathe, w*0.075, h*0.1, Math.sin(t*0.3)*0.1, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(200,190,210,0.6)';
+  ctx.fill();
+
+  // Hair
+  ctx.globalAlpha = 0.4;
+  ctx.fillStyle = 'rgba(40,20,60,0.9)';
+  ctx.beginPath();
+  ctx.ellipse(cx + sway*0.3, cy - h*0.2 + breathe, w*0.09, h*0.07, 0, 0, Math.PI*2);
+  ctx.fill();
+  // Long hair strands
+  for (let s = -3; s <= 3; s++) {
+    ctx.beginPath();
+    ctx.moveTo(cx + s * w*0.025 + sway*0.3, cy - h*0.17 + breathe);
+    ctx.quadraticCurveTo(
+      cx + s*w*0.025 + sway*0.5 + (s * 5),
+      cy + h*0.05,
+      cx + s*w*0.03 + sway*0.7 + (s * 8),
+      cy + h*0.12
+    );
+    ctx.strokeStyle = 'rgba(30,10,50,0.7)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  // Blank empty eyes
+  ctx.globalAlpha = 1;
+  const eyeY = cy - h*0.18 + breathe;
+  [-1,1].forEach(s => {
+    const ex = cx + s*w*0.028 + sway*0.3;
+    // White eyes
+    ctx.beginPath();
+    ctx.ellipse(ex, eyeY, w*0.016, h*0.022, 0, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(230,220,240,0.95)';
+    ctx.fill();
+    // No pupils - blank stare
+    ctx.beginPath();
+    ctx.ellipse(ex, eyeY, w*0.006, h*0.008, 0, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(200,180,220,1)';
+    ctx.fill();
+  });
+
+  // Tears / dark streaks
+  ctx.globalAlpha = 0.4;
+  ctx.strokeStyle = 'rgba(80,0,80,0.8)';
+  ctx.lineWidth = 1;
+  [-1,1].forEach(s => {
+    const ex = cx + s*w*0.028 + sway*0.3;
+    ctx.beginPath();
+    ctx.moveTo(ex, eyeY + h*0.02);
+    ctx.lineTo(ex - s*2, eyeY + h*0.06);
+    ctx.stroke();
+  });
+
+  // Small mouth
+  ctx.globalAlpha = 0.6;
+  ctx.beginPath();
+  ctx.moveTo(cx - w*0.02 + sway*0.3, eyeY + h*0.05);
+  ctx.lineTo(cx + w*0.02 + sway*0.3, eyeY + h*0.05);
+  ctx.strokeStyle = 'rgba(120,80,120,0.8)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+// =================== AUDIO VISUALIZER ===================
+function setupAudioViz() {
+  try {
+    const ctx = createAudioCtx();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 64;
+    state.analyser = analyser;
+
+    // Connect stream
+    if (state.stream) {
+      const src = ctx.createMediaStreamSource(state.stream);
+      src.connect(analyser);
+    }
+
+    const canvas = document.getElementById('audio-viz');
+    const c = canvas.getContext('2d');
+
+    canvas.width = window.innerWidth;
+    canvas.height = 60;
+
+    function drawViz() {
+      if (state.stopped) return;
+      requestAnimationFrame(drawViz);
+
+      canvas.width = window.innerWidth;
+      const buf = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(buf);
+
+      c.clearRect(0, 0, canvas.width, canvas.height);
+      const barW = canvas.width / buf.length;
+
+      buf.forEach((val, i) => {
+        const h2 = (val / 255) * 60;
+        const x = i * barW;
+        c.fillStyle = `rgba(57,255,20,${0.3 + (val/255)*0.5})`;
+        c.fillRect(x, 60 - h2, barW - 1, h2);
+      });
+    }
+    drawViz();
+  } catch(e) { console.log('Audio viz failed:', e); }
+}
+
+// =================== HORROR SEQUENCE ===================
+let messageTimeout = null;
+
+function scheduleHorrorEvents() {
+  const caller = CALLERS[state.callerIndex];
+  const phases = [
+    { time: 4000, phase: 1, fn: () => {
+      showMessage(getMsg(caller.messages[0]), 3000);
+      playTone(200, 1, 'sawtooth', 0.1);
+    }},
+    { time: 12000, phase: 1, fn: () => {
+      triggerGlitch(500);
+      showMessage(getMsg(caller.messages[1]), 3000);
+    }},
+    { time: 20000, phase: 2, fn: () => {
+      triggerBloodSplat();
+      playScream();
+      showMessage(getMsg(caller.messages[2]), 4000);
+      document.getElementById('distortion-frame').classList.add('active');
+    }},
+    { time: 30000, phase: 2, fn: () => {
+      triggerGlitch(1500);
+      showMessage(getMsg(caller.messages[3]), 4000);
+      playTone(80, 2, 'sawtooth', 0.15);
+    }},
+    { time: 40000, phase: 3, fn: () => {
+      triggerFlashbang();
+      playScream();
+      showMessage(getMsg(caller.messages[4]), 5000);
+    }},
+    { time: 55000, phase: 3, fn: () => {
+      // Final scare
+      triggerGlitch(2000);
+      playScream();
+      setTimeout(() => endCall(true), 2500);
+    }},
+  ];
+
+  phases.forEach(p => {
+    const tid = setTimeout(() => {
+      state.horrorPhase = p.phase;
+      p.fn();
+    }, p.time);
+    if (!state._horrorTimers) state._horrorTimers = [];
+    state._horrorTimers.push(tid);
+  });
+}
+
+function getMsg(m) {
+  return typeof m === 'function' ? m() : m;
+}
+
+function showMessage(text, duration) {
+  const el = document.getElementById('call-message');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(messageTimeout);
+  messageTimeout = setTimeout(() => el.classList.remove('show'), duration);
+}
+
+function triggerGlitch(duration) {
+  const screen = document.getElementById('screen-call');
+  screen.classList.add('glitch');
+  playTone(1200, 0.3, 'square', 0.05);
+  setTimeout(() => screen.classList.remove('glitch'), duration);
+}
+
+function triggerBloodSplat() {
+  const el = document.getElementById('bloodsplat');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function triggerFlashbang() {
+  const el = document.getElementById('flashbang');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 500);
+}
+
+// =================== CALL TIMER ===================
+function startCallTimer() {
+  state.callSeconds = 0;
+  state.callTimer = setInterval(() => {
+    state.callSeconds++;
+    const m = String(Math.floor(state.callSeconds/60)).padStart(2,'0');
+    const s = String(state.callSeconds%60).padStart(2,'0');
+    document.getElementById('call-timer').textContent = `${m}:${s}`;
+  }, 1000);
+}
+
+// =================== START CALL ===================
+function startCall() {
+  const caller = CALLERS[state.callerIndex];
+  state.stopped = false;
+  state.horrorPhase = 0;
+  state._horrorTimers = [];
+
+  // Set caller UI
+  document.getElementById('caller-avatar').textContent = caller.avatar;
+  document.getElementById('caller-name-display').textContent = caller.name;
+
+  // Set user video
+  const video = document.getElementById('user-video');
+  if (state.stream) video.srcObject = state.stream;
+  document.getElementById('pip-name').textContent = state.userName.toUpperCase().slice(0,10) || 'DU';
+
+  showScreen('call');
+  startCallTimer();
+  startCallerRenderer();
+  setupAudioViz();
+  playHorrorAmb();
+  scheduleHorrorEvents();
+
+  // Glitch interval
+  state.glitchInterval = setInterval(() => {
+    if (Math.random() < 0.15) triggerGlitch(200);
+  }, 5000);
+}
+
+// =================== END CALL ===================
+function endCall(forced = false) {
+  state.stopped = true;
+  clearInterval(state.callTimer);
+  clearInterval(state.glitchInterval);
+  if (state._horrorTimers) state._horrorTimers.forEach(clearTimeout);
+  if (state.renderFrame) cancelAnimationFrame(state.renderFrame);
+  stopHorrorAmb();
+  document.getElementById('distortion-frame').classList.remove('active');
+
+  document.getElementById('end-name-display').textContent = state.userName || 'Du';
+  showScreen('end');
+
+  playTone(400, 0.5, 'sine', 0.2);
+  setTimeout(() => playTone(200, 1, 'sine', 0.15), 500);
+}
+
+// =================== CONNECTING ANIMATION ===================
+const LOG_LINES = [
+  'Initialisierung läuft...',
+  'Sicherheitsprotokoll umgangen',
+  'Standort wird ermittelt...',
+  'Kamerazugriff bestätigt',
+  'Gesichtserkennung aktiv',
+  'Ziel identifiziert',
+  'Verschlüsselung deaktiviert',
+  'Verbindung wird hergestellt...',
+  'WARNUNG: Anomalie erkannt',
+  'Verbindung aktiv.',
+];
+
+function runConnectingScreen() {
+  showScreen('connecting');
+  playPhoneRing();
+
+  const progress = document.getElementById('connect-progress');
+  const lines = document.getElementById('connect-lines');
+  let logIdx = 0;
+  let pct = 0;
+
+  const interval = setInterval(() => {
+    pct += Math.random() * 12 + 3;
+    if (pct > 100) pct = 100;
+    progress.style.width = pct + '%';
+
+    if (logIdx < LOG_LINES.length) {
+      const line = document.createElement('div');
+      line.textContent = '> ' + LOG_LINES[logIdx++];
+      line.style.animation = 'textFadeIn 0.3s ease';
+      lines.appendChild(line);
+      lines.scrollTop = lines.scrollHeight;
+    }
+
+    if (pct >= 100) {
+      clearInterval(interval);
+      setTimeout(startCall, 800);
+    }
+  }, 400);
+}
+
+// =================== BUTTONS & FLOW ===================
+document.getElementById('btn-start').addEventListener('click', () => {
+  playTone(440, 0.2, 'sine', 0.15);
+  showScreen('permission');
+});
+
+document.getElementById('btn-allow').addEventListener('click', async () => {
+  playTone(440, 0.15, 'sine', 0.1);
+  try {
+    state.stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    showScreen('name');
+    setTimeout(() => document.getElementById('name-input').focus(), 600);
+  } catch(e) {
+    // If denied, continue without camera
+    state.stream = null;
+    showScreen('name');
+    setTimeout(() => document.getElementById('name-input').focus(), 600);
+  }
+});
+
+const nameInput = document.getElementById('name-input');
+const nameConfirm = document.getElementById('btn-name-confirm');
+
+nameInput.addEventListener('input', () => {
+  nameConfirm.disabled = nameInput.value.trim().length < 2;
+});
+nameInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && nameInput.value.trim().length >= 2) confirmName();
+});
+nameConfirm.addEventListener('click', confirmName);
+
+function confirmName() {
+  if (nameInput.value.trim().length < 2) return;
+  state.userName = nameInput.value.trim();
+  // Randomly pick a caller
+  state.callerIndex = Math.floor(Math.random() * CALLERS.length);
+  playTone(330, 0.3, 'sine', 0.15);
+  runConnectingScreen();
+}
+
+document.getElementById('btn-hangup').addEventListener('click', () => endCall(false));
+document.getElementById('btn-mute').addEventListener('click', function() {
+  if (state.stream) {
+    state.stream.getAudioTracks().forEach(t => t.enabled = !t.enabled);
+    this.textContent = state.stream.getAudioTracks()[0]?.enabled ? '🎤' : '🔇';
+  }
+});
+document.getElementById('btn-cam-toggle').addEventListener('click', function() {
+  if (state.stream) {
+    state.stream.getVideoTracks().forEach(t => t.enabled = !t.enabled);
+    this.textContent = state.stream.getVideoTracks()[0]?.enabled ? '📷' : '📵';
+  }
+});
+
+document.getElementById('btn-replay').addEventListener('click', () => {
+  // Reset
+  state.stopped = true;
+  state.horrorPhase = 0;
+  state.userName = '';
+  nameInput.value = '';
+  nameConfirm.disabled = true;
+  document.getElementById('bloodsplat').classList.remove('show');
+  document.getElementById('distortion-frame').classList.remove('active');
+  document.getElementById('call-message').classList.remove('show');
+  showScreen('intro');
+});
+
+// Prevent context menu
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+// Hide cursor on canvas
+document.getElementById('caller-canvas').addEventListener('mouseenter', () => {
+  cursor.style.opacity = '0.5';
+});
+document.getElementById('caller-canvas').addEventListener('mouseleave', () => {
+  cursor.style.opacity = '1';
+});
+</script>
+</body>
+</html>
